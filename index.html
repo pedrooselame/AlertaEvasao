@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>EWS Escolar - Protótipo com Cadastro</title>
+<style>
+  :root{--green:#2ecc71;--yellow:#f1c40f;--red:#e74c3c;--bg:#f7f9fb;--card:#fff}
+  body{font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);margin:0;padding:18px;color:#222}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+  h1{font-size:18px;margin:0}
+  .container{display:grid;grid-template-columns:360px 1fr;gap:14px}
+  .card{background:var(--card);padding:12px;border-radius:8px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .small{font-size:13px;color:#555}
+  input[type=file]{display:block;margin-top:8px}
+  table{width:100%;border-collapse:collapse;margin-top:8px}
+  th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:13px}
+  .badge{display:inline-block;padding:6px 8px;border-radius:999px;color:#fff;font-weight:600;font-size:12px}
+  .badge.green{background:var(--green)}
+  .badge.yellow{background:var(--yellow);color:#222}
+  .badge.red{background:var(--red)}
+  .filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  button{background:#0b5fff;color:#fff;border:0;padding:8px 10px;border-radius:6px;cursor:pointer}
+  .muted{color:#666;font-size:13px}
+  .row{display:flex;gap:8px;align-items:center}
+  .student-row{display:flex;justify-content:space-between;align-items:center;padding:8px;border-radius:6px}
+  .student-left{display:flex;gap:10px;align-items:center}
+  .avatar{width:40px;height:40px;border-radius:6px;background:#ddd;display:flex;align-items:center;justify-content:center;font-weight:700;color:#666}
+  .actions{display:flex;gap:6px}
+  textarea{width:100%;min-height:80px}
+  .hidden{display:none}
+  .export{margin-top:10px}
+  footer{margin-top:14px;font-size:12px;color:#666}
+  label{display:block;margin-top:8px;font-size:13px}
+  input[type=text], input[type=number], input[type=date], select, textarea{width:100%;padding:8px;border-radius:6px;border:1px solid #ddd;box-sizing:border-box}
+  .form-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media(max-width:900px){.container{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Sistema de Alerta de Risco — Cadastro</h1>
+  <div class="small">Colégio Inácio Montanha — Porto Alegre</div>
+</header>
+
+<div class="container">
+  <div>
+    <div class="card">
+      <strong>Importar / Exportar</strong>
+      <div class="small">CSV UTF-8 com cabeçalho padrão (ver instruções).</div>
+      <input id="fileInput" type="file" accept=".csv,text/csv" />
+      <div style="margin-top:8px">
+        <button id="mergeCsv">Importar e Mesclar</button>
+        <button id="replaceCsv">Importar e Substituir</button>
+      </div>
+      <div class="export">
+        <button id="exportCsv">Exportar CSV</button>
+      </div>
+      <hr style="margin:12px 0" />
+      <strong>Filtros</strong>
+      <div class="filters">
+        <select id="filterTurma"><option value="">Todas as turmas</option></select>
+        <select id="filterNivel"><option value="">Todos os níveis</option><option value="Baixo">Baixo</option><option value="Médio">Médio</option><option value="Alto">Alto</option></select>
+        <button id="applyFilters">Aplicar</button>
+        <button id="resetFilters">Limpar</button>
+      </div>
+      <hr style="margin:12px 0" />
+      <strong>Painel</strong>
+      <div id="panelCounts" style="margin-top:8px" class="small">Nenhum dado carregado.</div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <strong>Cadastro de aluno</strong>
+      <div class="small">Preencha os campos e clique em Salvar. Use "Salvar e adicionar outro" para cadastros em lote.</div>
+      <label>AlunoID (obrigatório)</label>
+      <input id="cAlunoID" type="text" />
+      <label>Nome (obrigatório)</label>
+      <input id="cNome" type="text" />
+      <label>Turma (obrigatório)</label>
+      <input id="cTurma" type="text" placeholder="ex.: 2º EM A" />
+      <div class="form-row">
+        <div>
+          <label>Data de Nascimento</label>
+          <input id="cNascimento" type="date" />
+        </div>
+        <div>
+          <label>Nota média último bimestre</label>
+          <input id="cNota" type="number" step="0.1" min="0" max="10" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Faltas 30d</label>
+          <input id="cF30" type="number" min="0" />
+        </div>
+        <div>
+          <label>Faltas 90d</label>
+          <input id="cF90" type="number" min="0" />
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <label>Reprovações ano anterior</label>
+          <input id="cRep" type="number" min="0" />
+        </div>
+        <div>
+          <label>Advertências disciplinares</label>
+          <input id="cAdv" type="number" min="0" />
+        </div>
+      </div>
+      <label>Sinais socioeconômicos (tags ou texto)</label>
+      <input id="cSocio" type="text" placeholder="transporte; trabalho; mudança" />
+      <label>Observações iniciais</label>
+      <textarea id="cObs"></textarea>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button id="saveStudent">Salvar</button>
+        <button id="saveAddAnother">Salvar e adicionar outro</button>
+        <button id="clearForm" style="background:#aaa">Limpar</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:12px">
+      <strong>Configuração do score</strong>
+      <div class="small">Ajuste limiares e pesos conforme necessidade</div>
+      <div style="margin-top:8px">
+        <label>Faltas 30d ≥ <input id="thrF30" type="number" value="8" style="width:70px" /> → <input id="wF30" type="number" value="3" style="width:70px" /> pts</label>
+        <label>Faltas 90d ≥ <input id="thrF90" type="number" value="20" style="width:70px" /> → <input id="wF90" type="number" value="2" style="width:70px" /> pts</label>
+        <label>Nota média < <input id="thrNota" type="number" step="0.1" value="5.5" style="width:70px" /> → <input id="wNota" type="number" value="2" style="width:70px" /> pts</label>
+        <label>Reprovações ≥ <input id="thrRep" type="number" value="1" style="width:70px" /> → <input id="wRep" type="number" value="3" style="width:70px" /> pts</label>
+        <label>Advertências ≥ <input id="thrAdv" type="number" value="2" style="width:70px" /> → <input id="wAdv" type="number" value="1" style="width:70px" /> pts</label>
+        <label>Sinais socioeconômicos preenchidos → <input id="wSocio" type="number" value="2" style="width:70px" /> pts</label>
+        <div style="margin-top:8px"><button id="saveConfig">Salvar configuração</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>Lista de alunos</strong>
+        <div class="muted">Clique no aluno para abrir ficha; use filtros à esquerda.</div>
+      </div>
+      <div id="studentsList" style="margin-top:10px;max-height:520px;overflow:auto"></div>
+    </div>
+
+    <div id="studentCard" class="card hidden" style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div id="scName" style="font-weight:700"></div>
+          <div id="scMeta" class="small"></div>
+        </div>
+        <div id="scBadge"></div>
+      </div>
+      <hr style="margin:12px 0" />
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div>
+          <div class="small"><strong>Dados</strong></div>
+          <table>
+            <tbody>
+              <tr><th>Faltas 30d</th><td id="scF30"></td></tr>
+              <tr><th>Faltas 90d</th><td id="scF90"></td></tr>
+              <tr><th>Nota média</th><td id="scNota"></td></tr>
+              <tr><th>Reprovações</th><td id="scRep"></td></tr>
+              <tr><th>Advertências</th><td id="scAdv"></td></tr>
+              <tr><th>Sinais socioeconômicos</th><td id="scSocio"></td></tr>
+              <tr><th>Score</th><td id="scScore"></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div>
+          <div class="small"><strong>Intervenções</strong></div>
+          <div id="scInterv" style="margin-top:8px;max-height:220px;overflow:auto"></div>
+          <div style="margin-top:8px">
+            <select id="scAcao" style="width:100%;padding:8px;border-radius:6px;border:1px solid #ddd">
+              <option>Ligação</option><option>Reunião com família</option><option>Encaminhar assistência</option><option>Monitorar</option>
+            </select>
+            <textarea id="scObs" placeholder="Observação da intervenção" style="margin-top:8px"></textarea>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button id="scSave">Salvar intervenção</button>
+              <button id="scEdit" style="background:#2d9cdb">Editar aluno</button>
+              <button id="scDelete" style="background:#e74c3c">Excluir aluno</button>
+              <button id="scClose" style="background:#aaa">Fechar</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <footer class="card" style="margin-top:12px">
+      <div><strong>Privacidade</strong></div>
+      <div class="small">Dados ficam no navegador (IndexedDB). Para uso real, implemente backend com autenticação, HTTPS e obtenha consentimento dos responsáveis.</div>
+    </footer>
+  </div>
+</div>
+
+<script>
+/* IndexedDB helper (promises) */
+const DB_NAME = 'ews_db_v1';
+const STORE = 'alunos';
+function openDB(){
+  return new Promise((res,rej)=>{
+    const req = indexedDB.open(DB_NAME,1);
+    req.onupgradeneeded = e=>{
+      const db = e.target.result;
+      if(!db.objectStoreNames.contains(STORE)){
+        const os = db.createObjectStore(STORE,{keyPath:'AlunoID'});
+        os.createIndex('Turma','Turma',{unique:false});
+        os.createIndex('Nome','Nome',{unique:false});
+      }
+    };
+    req.onsuccess = ()=> res(req.result);
+    req.onerror = ()=> rej(req.error);
+  });
+}
+function dbGetAll(){
+  return openDB().then(db=> new Promise((res,rej)=>{
+    const tx = db.transaction(STORE,'readonly'); const os = tx.objectStore(STORE);
+    const req = os.getAll();
+    req.onsuccess = ()=> res(req.result);
+    req.onerror = ()=> rej(req.error);
+  }));
+}
+function dbPut(item){
+  return openDB().then(db=> new Promise((res,rej)=>{
+    const tx = db.transaction(STORE,'readwrite'); const os = tx.objectStore(STORE);
+    const req = os.put(item);
+    req.onsuccess = ()=> res(req.result);
+    req.onerror = ()=> rej(req.error);
+  }));
+}
+function dbDelete(key){
+  return openDB().then(db=> new Promise((res,rej)=>{
+    const tx = db.transaction(STORE,'readwrite'); const os = tx.objectStore(STORE);
+    const req = os.delete(key);
+    req.onsuccess = ()=> res(true);
+    req.onerror = ()=> rej(req.error);
+  }));
+}
+function dbClear(){
+  return openDB().then(db=> new Promise((res,rej)=>{
+    const tx = db.transaction(STORE,'readwrite'); const os = tx.objectStore(STORE);
+    const req = os.clear();
+    req.onsuccess = ()=> res(true);
+    req.onerror = ()=> rej(req.error);
+  }));
+}
+
+/* State and config */
+const state = { students: [], config: {} };
+function defaultConfig(){ return { thrF30:8,wF30:3,thrF90:20,wF90:2,thrNota:5.5,wNota:2,thrRep:1,wRep:3,thrAdv:2,wAdv:1,wSocio:2 }; }
+function loadConfig(){ const c = localStorage.getItem('ews_config'); state.config = c?JSON.parse(c):defaultConfig(); // populate UI
+  ['thrF30','wF30','thrF90','wF90','thrNota','wNota','thrRep','wRep','thrAdv','wAdv','wSocio'].forEach(id=>{ if(document.getElementById(id)) document.getElementById(id).value = state.config[id]; });
+}
+function saveConfig(){ state.config = { thrF30:Number(document.getElementById('thrF30').value), wF30:Number(document.getElementById('wF30').value), thrF90:Number(document.getElementById('thrF90').value), wF90:Number(document.getElementById('wF90').value), thrNota:Number(document.getElementById('thrNota').value), wNota:Number(document.getElementById('wNota').value), thrRep:Number(document.getElementById('thrRep').value), wRep:Number(document.getElementById('wRep').value), thrAdv:Number(document.getElementById('thrAdv').value), wAdv:Number(document.getElementById('wAdv').value), wSocio:Number(document.getElementById('wSocio').value) }; localStorage.setItem('ews_config',JSON.stringify(state.config)); recalcAll(); alert('Configuração salva'); }
+
+/* Score logic */
+function computeScore(s){
+  const c = state.config;
+  let score = 0;
+  const f30 = Number(s.FaltasUlt30d||0);
+  const f90 = Number(s.FaltasUlt90d||0);
+  const nota = Number(s.NotaMediaUltBim||0);
+  const rep = Number(s.ReprovacoesAnoAnterior||0);
+  const adv = Number(s.AdvertenciasDisciplinares||0);
+  const socio = (s.SinaisSocioEcon||'').trim().length>0;
+  if(f30 >= c.thrF30) score += c.wF30;
+  if(f90 >= c.thrF90) score += c.wF90;
+  if(nota < c.thrNota) score += c.wNota;
+  if(rep >= c.thrRep) score += c.wRep;
+  if(adv >= c.thrAdv) score += c.wAdv;
+  if(socio) score += c.wSocio;
+  return score;
+}
+function nivelFromScore(score){ if(score>=6) return 'Alto'; if(score>=3) return 'Médio'; return 'Baixo'; }
+
+/* UI rendering */
+function renderStudents(filterTurma='', filterNivel=''){
+  const container = document.getElementById('studentsList'); container.innerHTML = '';
+  const list = state.students.filter(s=>{ if(filterTurma && s.Turma!==filterTurma) return false; if(filterNivel && s.NivelRisco!==filterNivel) return false; return true; });
+  if(list.length===0){ container.innerHTML = '<div class="small">Nenhum aluno encontrado.</div>'; return; }
+  list.forEach(s=>{
+    const div = document.createElement('div'); div.className='student-row'; div.style.border='1px solid #f0f0f0'; div.style.marginBottom='6px'; div.style.padding='6px';
+    const left = document.createElement('div'); left.className='student-left';
+    const avatar = document.createElement('div'); avatar.className='avatar'; avatar.textContent = (s.Nome||'').split(' ').map(p=>p[0]).slice(0,2).join('').toUpperCase();
+    const info = document.createElement('div'); info.innerHTML = `<div style="font-weight:600">${s.Nome}</div><div class="small">${s.Turma} • ID ${s.AlunoID}</div>`;
+    left.appendChild(avatar); left.appendChild(info);
+    const right = document.createElement('div'); right.style.display='flex'; right.style.alignItems='center'; right.style.gap='8px';
+    const badge = document.createElement('div'); badge.className='badge ' + (s.NivelRisco==='Alto'?'red':s.NivelRisco==='Médio'?'yellow':'green'); badge.textContent = s.NivelRisco;
+    const btn = document.createElement('button'); btn.textContent='Abrir ficha'; btn.onclick = ()=> openStudent(s.AlunoID);
+    right.appendChild(badge); right.appendChild(btn);
+    div.appendChild(left); div.appendChild(right);
+    container.appendChild(div);
+  });
+}
+
+function updatePanel(){
+  const counts = state.students.reduce((acc,s)=>{ acc[s.NivelRisco] = (acc[s.NivelRisco]||0)+1; return acc; },{});
+  const total = state.students.length;
+  document.getElementById('panelCounts').innerHTML = `Total alunos: <strong>${total}</strong> • <span class="badge green">Baixo ${counts['Baixo']||0}</span> <span class="badge yellow" style="margin-left:6px">Médio ${counts['Médio']||0}</span> <span class="badge red" style="margin-left:6px">Alto ${counts['Alto']||0}</span>`;
+  populateFilters();
+}
+
+function populateFilters(){
+  const sel = document.getElementById('filterTurma');
+  const turmas = Array.from(new Set(state.students.map(s=>s.Turma))).sort();
+  sel.innerHTML = '<option value="">Todas as turmas</option>';
+  turmas.forEach(t=>{ const o=document.createElement('option'); o.value=t; o.textContent=t; sel.appendChild(o); });
+}
+
+/* CRUD local */
+async function loadAllFromDB(){ state.students = await dbGetAll(); state.students.forEach(s=>{ s.ScoreRisco = computeScore(s); s.NivelRisco = nivelFromScore(s.ScoreRisco); }); updatePanel(); renderStudents(); }
+async function saveStudentFromForm(editing=false){
+  const id = document.getElementById('cAlunoID').value.trim();
+  const nome = document.getElementById('cNome').value.trim();
+  const turma = document.getElementById('cTurma').value.trim();
+  if(!id || !nome || !turma) return alert('Preencha AlunoID, Nome e Turma');
+  const obj = {
+    AlunoID:id, Nome:nome, Turma:turma,
+    DataNascimento: document.getElementById('cNascimento').value || '',
+    FaltasUlt30d: Number(document.getElementById('cF30').value||0),
+    FaltasUlt90d: Number(document.getElementById('cF90').value||0),
+    NotaMediaUltBim: Number(document.getElementById('cNota').value||''),
+    ReprovacoesAnoAnterior: Number(document.getElementById('cRep').value||0),
+    AdvertenciasDisciplinares: Number(document.getElementById('cAdv').value||0),
+    SinaisSocioEcon: document.getElementById('cSocio').value||'',
+    Observacoes: document.getElementById('cObs').value||'',
+    Interv: [],
+    UltimaIntervencao: '',
+    ResponsavelIntervencao: ''
+  };
+  // if exists, preserve interventions
+  const existing = state.students.find(s=>s.AlunoID===id);
+  if(existing){
+    obj.Interv = existing.Interv || [];
+    obj.UltimaIntervencao = existing.UltimaIntervencao || '';
+    obj.ResponsavelIntervencao = existing.ResponsavelIntervencao || '';
+  }
+  obj.ScoreRisco = computeScore(obj);
+  obj.NivelRisco = nivelFromScore(obj.ScoreRisco);
+  await dbPut(obj);
+  await loadAllFromDB();
+  if(!editing) alert('Aluno salvo');
+}
+
+function clearForm(){
+  ['cAlunoID','cNome','cTurma','cNascimento','cF30','cF90','cNota','cRep','cAdv','cSocio','cObs'].forEach(id=>document.getElementById(id).value='');
+}
+
+/* Student card */
+function openStudent(id){
+  const s = state.students.find(x=>x.AlunoID===id);
+  if(!s) return alert('Aluno não encontrado');
+  document.getElementById('studentCard').classList.remove('hidden');
+  document.getElementById('scName').textContent = s.Nome;
+  document.getElementById('scMeta').textContent = `${s.Turma} • ID ${s.AlunoID}`;
+  document.getElementById('scF30').textContent = s.FaltasUlt30d||0;
+  document.getElementById('scF90').textContent = s.FaltasUlt90d||0;
+  document.getElementById('scNota').textContent = s.NotaMediaUltBim||'';
+  document.getElementById('scRep').textContent = s.ReprovacoesAnoAnterior||0;
+  document.getElementById('scAdv').textContent = s.AdvertenciasDisciplinares||0;
+  document.getElementById('scSocio').textContent = s.SinaisSocioEcon||'';
+  document.getElementById('scScore').textContent = s.ScoreRisco;
+  document.getElementById('scBadge').innerHTML = `<div class="badge ${s.NivelRisco==='Alto'?'red':s.NivelRisco==='Médio'?'yellow':'green'}">${s.NivelRisco}</div>`;
+  renderInterventions(s);
+  // handlers
+  document.getElementById('scSave').onclick = async ()=>{
+    const acao = document.getElementById('scAcao').value;
+    const obs = document.getElementById('scObs').value.trim();
+    if(!acao || !obs) return alert('Preencha ação e observação');
+    const now = new Date().toISOString().slice(0,10);
+    const interv = {data:now,acao,obs,autor:'(usuário)'};
+    s.Interv = s.Interv || [];
+    s.Interv.unshift(interv);
+    s.UltimaIntervencao = now;
+    s.ResponsavelIntervencao = '(usuário)';
+    s.ScoreRisco = computeScore(s);
+    s.NivelRisco = nivelFromScore(s.ScoreRisco);
+    await dbPut(s);
+    await loadAllFromDB();
+    document.getElementById('scObs').value = '';
+  };
+  document.getElementById('scEdit').onclick = ()=>{
+    // populate form for editing
+    document.getElementById('cAlunoID').value = s.AlunoID;
+    document.getElementById('cNome').value = s.Nome;
+    document.getElementById('cTurma').value = s.Turma;
+    document.getElementById('cNascimento').value = s.DataNascimento || '';
+    document.getElementById('cF30').value = s.FaltasUlt30d || 0;
+    document.getElementById('cF90').value = s.FaltasUlt90d || 0;
+    document.getElementById('cNota').value = s.NotaMediaUltBim || '';
+    document.getElementById('cRep').value = s.ReprovacoesAnoAnterior || 0;
+    document.getElementById('cAdv').value = s.AdvertenciasDisciplinares || 0;
+    document.getElementById('cSocio').value = s.SinaisSocioEcon || '';
+    document.getElementById('cObs').value = s.Observacoes || '';
+    window.scrollTo({top:0,behavior:'smooth'});
+  };
+  document.getElementById('scDelete').onclick = async ()=>{
+    if(!confirm('Excluir este aluno? Esta ação é irreversível.')) return;
+    await dbDelete(s.AlunoID);
+    await loadAllFromDB();
+    document.getElementById('studentCard').classList.add('hidden');
+  };
+  document.getElementById('scClose').onclick = ()=> document.getElementById('studentCard').classList.add('hidden');
+}
+
+function renderInterventions(s){
+  const div = document.getElementById('scInterv'); div.innerHTML = '';
+  const arr = s.Interv || [];
+  if(arr.length===0){ div.innerHTML = '<div class="small">Nenhuma intervenção registrada.</div>'; return; }
+  arr.forEach(it=>{
+    const d = document.createElement('div'); d.style.border='1px solid #f0f0f0'; d.style.padding='8px'; d.style.marginBottom='6px'; d.style.borderRadius='6px';
+    d.innerHTML = `<div style="font-weight:600">${it.acao} • ${it.data}</div><div class="small">${it.obs}</div>`;
+    div.appendChild(d);
+  });
+}
+
+/* CSV parsing and merging */
+function parseCSV(text){
+  const lines = text.trim().split(/\r?\n/).map(l=>l.trim()).filter(l=>l);
+  if(lines.length<1) return [];
+  const headers = lines[0].split(',').map(h=>h.trim().replace(/^"|"$/g,''));
+  const rows = lines.slice(1).map(line=>{
+    // simple CSV parse respecting quotes
+    const cols = [];
+    let cur=''; let inQ=false;
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='\"'){ if(inQ && line[i+1]==='\"'){ cur+='\"'; i++; } else inQ=!inQ; continue; }
+      if(ch===',' && !inQ){ cols.push(cur); cur=''; continue; }
+      cur+=ch;
+    }
+    cols.push(cur);
+    const obj={};
+    headers.forEach((h,i)=> obj[h]= (cols[i]!==undefined?cols[i]:''));
+    return obj;
+  });
+  return rows;
+}
+
+async function importCSV(text, mode='merge'){
+  const rows = parseCSV(text);
+  if(rows.length===0) return alert('CSV inválido ou vazio');
+  for(const r of rows){
+    const id = r.AlunoID || r.RA || '';
+    if(!id) continue;
+    const obj = {
+      AlunoID: id,
+      Nome: r.Nome || '',
+      Turma: r.Turma || '',
+      DataNascimento: r.DataNascimento || '',
+      FaltasUlt30d: Number(r.FaltasUlt30d||0),
+      FaltasUlt90d: Number(r.FaltasUlt90d||0),
+      NotaMediaUltBim: Number(r.NotaMediaUltBim||''),
+      ReprovacoesAnoAnterior: Number(r.ReprovacoesAnoAnterior||0),
+      AdvertenciasDisciplinares: Number(r.AdvertenciasDisciplinares||0),
+      SinaisSocioEcon: r.SinaisSocioEcon || '',
+      UltimaIntervencao: r.UltimaIntervencao || '',
+      ResponsavelIntervencao: r.ResponsavelIntervencao || '',
+      Interv: []
+    };
+    if(r.IntervencoesJSON){
+      try{ obj.Interv = JSON.parse(r.IntervencoesJSON); }catch(e){ obj.Interv = []; }
+    }
+    obj.ScoreRisco = computeScore(obj);
+    obj.NivelRisco = nivelFromScore(obj.ScoreRisco);
+    const existing = state.students.find(s=>s.AlunoID===obj.AlunoID);
+    if(existing && mode==='merge'){
+      // merge: keep existing interventions and non-empty fields
+      obj.Interv = existing.Interv && existing.Interv.length? existing.Interv : obj.Interv;
+      obj.UltimaIntervencao = existing.UltimaIntervencao || obj.UltimaIntervencao;
+      obj.ResponsavelIntervencao = existing.ResponsavelIntervencao || obj.ResponsavelIntervencao;
+    }
+    await dbPut(obj);
+  }
+  await loadAllFromDB();
+  alert('Importação concluída');
+}
+
+/* Export CSV */
+function exportCSV(){
+  const headers = ['AlunoID','Nome','Turma','DataNascimento','FaltasUlt30d','FaltasUlt90d','NotaMediaUltBim','ReprovacoesAnoAnterior','AdvertenciasDisciplinares','SinaisSocioEcon','UltimaIntervencao','ResponsavelIntervencao','IntervencoesJSON'];
+  const rows = state.students.map(s=>{
+    return headers.map(h=>{
+      if(h==='IntervencoesJSON') return JSON.stringify(s.Interv||[]);
+      return (s[h]!==undefined?String(s[h]).replace(/"/g,'""'):'');
+    }).map(v=>`"${v}"`).join(',');
+  });
+  const csv = [headers.map(h=>`"${h}"`).join(','), ...rows].join('\n');
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'alunos_export.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* Events wiring */
+document.getElementById('fileInput').addEventListener('change', e=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ev=>{
+    window._lastCsvText = ev.target.result;
+    alert('Arquivo carregado. Escolha Importar e Mesclar ou Importar e Substituir.');
+  };
+  reader.readAsText(f,'utf-8');
+});
+document.getElementById('mergeCsv').onclick = ()=> {
+  if(!window._lastCsvText) return alert('Nenhum CSV carregado');
+  importCSV(window._lastCsvText,'merge');
+};
+document.getElementById('replaceCsv').onclick = async ()=> {
+  if(!window._lastCsvText) return alert('Nenhum CSV carregado');
+  if(!confirm('Substituir todos os dados locais pelos do CSV?')) return;
+  await dbClear();
+  importCSV(window._lastCsvText,'replace');
+};
+document.getElementById('exportCsv').onclick = exportCSV;
+document.getElementById('applyFilters').onclick = ()=> renderStudents(document.getElementById('filterTurma').value, document.getElementById('filterNivel').value);
+document.getElementById('resetFilters').onclick = ()=> { document.getElementById('filterTurma').value=''; document.getElementById('filterNivel').value=''; renderStudents(); };
+
+document.getElementById('saveStudent').onclick = async ()=> { await saveStudentFromForm(true); clearForm(); };
+document.getElementById('saveAddAnother').onclick = async ()=> { await saveStudentFromForm(false); clearForm(); document.getElementById('cAlunoID').focus(); };
+document.getElementById('clearForm').onclick = clearForm;
+document.getElementById('saveConfig').onclick = saveConfig;
+
+/* init */
+loadConfig();
+loadAllFromDB();
+</script>
+</body>
+</html>
